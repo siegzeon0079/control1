@@ -21,7 +21,8 @@
 ## Phase 4: Anti-Tamper Persistence, Watchdog & MDM PPPC
 - [x] Create system-wide LaunchAgent ([com.school.classroomagent.plist](file:///c:/Users/David/control1/student-agent/persistence/com.school.classroomagent.plist))
 - [x] Create root LaunchDaemon ([com.school.classroomwatchdog.plist](file:///c:/Users/David/control1/student-agent/persistence/com.school.classroomwatchdog.plist)) and 5-second watchdog ([watchdog.sh](file:///c:/Users/David/control1/student-agent/persistence/watchdog.sh))
-- [x] Create root [install.sh](file:///c:/Users/David/control1/student-agent/persistence/install.sh) and [uninstall.sh](file:///c:/Users/David/control1/student-agent/persistence/uninstall.sh)
+- [x] Create root [install.sh](file:///c:/Users/David/control1/student-agent/persistence/install.sh) (with CLI flags, upgrade overwrite, quarantine removal, and auto-config), [uninstall.sh](file:///c:/Users/David/control1/student-agent/persistence/uninstall.sh), [build_pkg.sh](file:///c:/Users/David/control1/student-agent/build_pkg.sh), and [install_remote.sh](file:///c:/Users/David/control1/student-agent/install_remote.sh)
+- [x] Configure GitHub Actions ([build.yml](file:///c:/Users/David/control1/.github/workflows/build.yml)) to compile macOS Intel (`x86_64`) `ClassroomAgent.app` + `.pkg` and publish to `latest` GitHub Release
 - [x] Create MDM PPPC profile template ([ClassroomAgent-PPPC.mobileconfig](file:///c:/Users/David/control1/student-agent/pppc/ClassroomAgent-PPPC.mobileconfig))
 
 ## Code & Test Follow-Ups
@@ -31,9 +32,9 @@
 
 ## Phase 5: On-Device Rollout & Lab Verification (Admin Action Items)
 - [ ] **Teacher Machine (Windows 10/11):** Install Python dependencies (`pip install -r teacher-console/requirements.txt`), run `configure_firewall.ps1` as Administrator, and optionally build standalone `ClassroomConsole.exe` via `build_windows_exe.ps1`
-- [ ] **Student Macs (macOS 13 Ventura):** Compile and code-sign `ClassroomAgent.app` via `student-agent/build_app.sh` ([main.swift](file:///c:/Users/David/control1/student-agent/Sources/ClassroomAgent/main.swift) has not yet been compiled on macOS — verify `lazy var lockController` and the `NSSecureTextField`/`NSStackView` override prompt build cleanly)
+- [x] **Student Macs (macOS 13 Ventura):** Compile `ClassroomAgent.app` (Intel `x86_64`) via GitHub Actions ([build.yml](file:///c:/Users/David/control1/.github/workflows/build.yml)) — verified clean compilation with zero Swift warnings
 - [ ] **TCC Permissions:** Deploy `ClassroomAgent-PPPC.mobileconfig` via MDM (with your `codesign -dr -` CodeRequirement) or manually grant **Screen Recording** and **Accessibility** in System Settings
-- [ ] **Install Persistence:** Copy `ClassroomAgent.app` to `/Applications/`, populate `/Library/Application Support/ClassroomAgent/config.json` with matching PSK, and run `sudo student-agent/persistence/install.sh`
+- [ ] **Install Persistence:** On each Intel Mac, run the one-command remote installer (`curl -fsSL https://raw.githubusercontent.com/siegzeon0079/control1/main/student-agent/install_remote.sh | sudo bash -s -- --psk "<PSK>" --host "<TEACHER_IP>"`) or deploy `ClassroomAgent-macos-intel.pkg`
 - [ ] **Lab Drill 1 (mDNS & Previews):** Start Teacher Console, verify student Macs auto-appear in `http://localhost:8000` with live `Eco Wi-Fi (480×270)` thumbnails and active app names
 - [ ] **Lab Drill 2 (Kiosk Lock & Inspect):** Test single/bulk Lock ("Eyes Front"), verify `Cmd+Tab` / Mission Control / Force Quit are blocked, test Unlock, and test Click-to-Inspect high-res stream
 - [ ] **Lab Drill 3 (Anti-Tamper & Watchdog):** Force-quit `ClassroomAgent` in Activity Monitor (verify ~2s LaunchAgent respawn), run `launchctl bootout` as test (verify ~5s root watchdog respawn), and toggle Wi-Fi off (verify bright red `"Offline / Disconnected"` tamper alert on Teacher Console)

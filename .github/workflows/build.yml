@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   student-agent-macos:
     name: Student Agent (macOS Intel)
@@ -39,28 +42,55 @@ jobs:
           security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db
           rm -f "$CERT_PATH"
 
-      - name: Build ClassroomAgent.app (Intel x86_64)
+      - name: Build ClassroomAgent.app & .pkg (Intel x86_64)
         env:
           SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+          INSTALLER_SIGNING_IDENTITY: ${{ secrets.MACOS_INSTALLER_SIGNING_IDENTITY }}
         run: |
-          chmod +x student-agent/build_app.sh
+          chmod +x student-agent/build_app.sh student-agent/build_pkg.sh
           ./student-agent/build_app.sh
           ARCH_INFO="$(file student-agent/build/ClassroomAgent.app/Contents/MacOS/ClassroomAgent)"
           echo "$ARCH_INFO"
           echo "$ARCH_INFO" | grep -q "x86_64"
+          ./student-agent/build_pkg.sh
+          pkgutil --payload-files student-agent/build/ClassroomAgent-macos-intel.pkg
 
-      - name: Package ClassroomAgent.app
+      - name: Package ClassroomAgent.app (.zip)
         run: |
           ditto -c -k --sequesterRsrc --keepParent \
             student-agent/build/ClassroomAgent.app \
             student-agent/build/ClassroomAgent-macos-intel.zip
 
-      - name: Upload macOS Intel app artifact
+      - name: Upload macOS Intel artifacts
         uses: actions/upload-artifact@v4
         with:
           name: ClassroomAgent-macos-intel
-          path: student-agent/build/ClassroomAgent-macos-intel.zip
+          path: |
+            student-agent/build/ClassroomAgent-macos-intel.zip
+            student-agent/build/ClassroomAgent-macos-intel.pkg
           if-no-files-found: error
+
+      - name: Publish GitHub Release (latest)
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view latest >/dev/null 2>&1; then
+            git tag -f latest "$GITHUB_SHA"
+            git push origin refs/tags/latest --force
+            gh release upload latest \
+              student-agent/build/ClassroomAgent-macos-intel.pkg \
+              student-agent/build/ClassroomAgent-macos-intel.zip \
+              --clobber
+            gh release edit latest --latest
+          else
+            gh release create latest \
+              student-agent/build/ClassroomAgent-macos-intel.pkg \
+              student-agent/build/ClassroomAgent-macos-intel.zip \
+              --title "ClassroomAgent (macOS Intel — Latest)" \
+              --notes "Automated macOS Intel (x86_64) build from commit ${GITHUB_SHA}." \
+              --latest
+          fi
 
       - name: Clean up temporary keychain
         if: always()
