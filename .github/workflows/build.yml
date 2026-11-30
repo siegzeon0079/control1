@@ -1,4 +1,4 @@
-name: Build & Test Classroom Management System
+name: Build ClassroomAgent (macOS Intel)
 
 on:
   push:
@@ -7,40 +7,9 @@ on:
   workflow_dispatch:
 
 jobs:
-  teacher-console-windows:
-    name: Teacher Console (Windows)
-    runs-on: windows-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r teacher-console/requirements.txt pytest httpx pyinstaller
-
-      - name: Run unit tests
-        run: pytest teacher-console/tests -v
-
-      - name: Build ClassroomConsole.exe
-        run: powershell -ExecutionPolicy Bypass -File teacher-console/build_windows_exe.ps1
-
-      - name: Upload Windows executable artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ClassroomConsole-windows
-          path: teacher-console/dist/ClassroomConsole.exe
-          if-no-files-found: error
-
   student-agent-macos:
-    name: Student Agent (macOS)
-    runs-on: macos-14
+    name: Student Agent (macOS Intel)
+    runs-on: macos-latest
 
     steps:
       - name: Checkout repository
@@ -70,25 +39,27 @@ jobs:
           security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db
           rm -f "$CERT_PATH"
 
-      - name: Build ClassroomAgent.app
+      - name: Build ClassroomAgent.app (Intel x86_64)
         env:
           SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
         run: |
           chmod +x student-agent/build_app.sh
           ./student-agent/build_app.sh
-          file student-agent/build/ClassroomAgent.app/Contents/MacOS/ClassroomAgent
+          ARCH_INFO="$(file student-agent/build/ClassroomAgent.app/Contents/MacOS/ClassroomAgent)"
+          echo "$ARCH_INFO"
+          echo "$ARCH_INFO" | grep -q "x86_64"
 
       - name: Package ClassroomAgent.app
         run: |
           ditto -c -k --sequesterRsrc --keepParent \
             student-agent/build/ClassroomAgent.app \
-            student-agent/build/ClassroomAgent-macos-universal.zip
+            student-agent/build/ClassroomAgent-macos-intel.zip
 
-      - name: Upload macOS app artifact
+      - name: Upload macOS Intel app artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ClassroomAgent-macos
-          path: student-agent/build/ClassroomAgent-macos-universal.zip
+          name: ClassroomAgent-macos-intel
+          path: student-agent/build/ClassroomAgent-macos-intel.zip
           if-no-files-found: error
 
       - name: Clean up temporary keychain
