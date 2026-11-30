@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Classroom Console — LAN Teacher Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #283548;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.4;
+    }
+
+    button, input {
+      font-family: inherit;
+      font-size: 0.875rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 500;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #293548; }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger { background: #dc2626; border-color: #ef4444; color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-amber { background: #d97706; border-color: #f59e0b; color: #fff; }
+    .btn-amber:hover { background: #b45309; }
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; border-radius: 6px; }
+
+    /* Auth Overlay */
+    .auth-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 17, 0.92);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+    .auth-overlay.hidden { display: none; }
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
+    }
+    .auth-card h1 { font-size: 1.25rem; margin-bottom: 6px; }
+    .auth-card p { color: var(--muted); font-size: 0.875rem; margin-bottom: 18px; }
+    .auth-card input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      margin-bottom: 12px;
+      outline: none;
+    }
+    .auth-card input:focus { border-color: var(--accent); }
+    .auth-error {
+      color: #fca5a5;
+      font-size: 0.82rem;
+      min-height: 20px;
+      margin-bottom: 10px;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(11, 17, 32, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+    }
+    .brand-meta h1 { font-size: 1.05rem; font-weight: 600; }
+    .brand-meta .sub { font-size: 0.78rem; color: var(--muted); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .pill-green { color: #34d399; border-color: rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.12); }
+    .pill-amber { color: #fbbf24; border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.12); }
+    .pill-red { color: #f87171; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.16); }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Controls Bar */
+    .controls-bar {
+      padding: 14px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .lock-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex: 1 1 520px;
+    }
+    .lock-controls input {
+      flex: 1 1 240px;
+      min-width: 200px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+    }
+    .lock-controls input:focus { border-color: var(--accent); }
+
+    .filter-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .filter-controls input,
+    .filter-controls select {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+    }
+    .filter-controls input {
+      width: 200px;
+    }
+    .filter-controls select {
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .filter-tab {
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+    .filter-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Tamper Banner */
+    .tamper-banner {
+      margin: 14px 20px 0;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid #ef4444;
+      color: #fecaca;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    .tamper-banner.visible { display: flex; }
+
+    /* Grid */
+    main {
+      padding: 18px 20px 36px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+    }
+    .grid.compact {
+      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+      gap: 12px;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 64px 20px;
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+      color: var(--muted);
+      background: rgba(17, 24, 39, 0.5);
+    }
+    .empty-state h2 { color: var(--text); font-size: 1.1rem; margin-bottom: 8px; }
+
+    /* Student Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+    .card.locked {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.3);
+    }
+    .card.offline-clean {
+      opacity: 0.68;
+      border-color: #334155;
+    }
+    .card.tamper {
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.22), rgba(127, 29, 29, 0.18));
+      border: 2px solid var(--red);
+      box-shadow: 0 0 22px rgba(239, 68, 68, 0.35);
+      animation: tamperPulse 2s infinite;
+    }
+    @keyframes tamperPulse {
+      0%, 100% { box-shadow: 0 0 14px rgba(239, 68, 68, 0.35); }
+      50% { box-shadow: 0 0 26px rgba(239, 68, 68, 0.65); }
+    }
+
+    .thumb-wrap {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      background: #060a14;
+      cursor: pointer;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .thumb-placeholder {
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-align: center;
+      padding: 12px;
+    }
+    .thumb-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .thumb-badge.tamper-badge {
+      background: #dc2626;
+      border-color: #fecaca;
+      color: #fff;
+    }
+    .thumb-badge.locked-badge {
+      background: #d97706;
+      border-color: #fde68a;
+      color: #fff;
+    }
+
+    .card-body {
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .seat-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+      word-break: break-word;
+    }
+    .host-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.76rem;
+      color: #cbd5e1;
+    }
+    .meta-chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 7px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .meta-chip.warn {
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fcd34d;
+    }
+    .tamper-info {
+      font-size: 0.78rem;
+      color: #fecaca;
+      font-weight: 600;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+
+    /* Inspect Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: min(1100px, 96vw);
+      max-height: 92vh;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .modal-screen {
+      background: #020617;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 360px;
+      max-height: 68vh;
+      overflow: hidden;
+    }
+    .modal-screen img {
+      max-width: 100%;
+      max-height: 68vh;
+      object-fit: contain;
+    }
+    .modal-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* Activity Log Drawer */
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(380px, 92vw);
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      z-index: 50;
+      transform: translateX(100%);
+      transition: transform 0.2s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .drawer-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .log-item {
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+    }
+    .log-item.tamper {
+      border-color: var(--red);
+      background: var(--red-bg);
+      color: #fecaca;
+    }
+    .log-time { font-size: 0.72rem; color: var(--muted); margin-bottom: 2px; }
+  </style>
+</head>
+<body>
+  <!-- PSK Login Overlay -->
+  <div id="authOverlay" class="auth-overlay">
+    <form id="authForm" class="auth-card">
+      <h1>Classroom Teacher Console</h1>
+      <p>Enter the classroom Pre-Shared Key (PSK) shown in your server terminal to connect.</p>
+      <input id="pskInput" type="password" placeholder="Pre-Shared Key (PSK)" autocomplete="off" required />
+      <div id="authError" class="auth-error"></div>
+      <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Connect to Console</button>
+    </form>
+  </div>
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">CM</div>
+      <div class="brand-meta">
+        <h1 id="roomTitle">Classroom Console</h1>
+        <div class="sub">
+          <span id="serverEndpoint">LAN: detecting...</span>
+          <span id="mdnsBadge" class="pill">mDNS: ...</span>
+        </div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span id="onlineCount" class="pill pill-green">0 Online</span>
+      <span id="lockedCount" class="pill pill-amber">0 Locked</span>
+      <span id="tamperCount" class="pill pill-red">0 Tamper</span>
+      <span id="bandwidthBadge" class="pill" title="Incoming live preview bandwidth">0 KB/s</span>
+      <button id="soundToggleBtn" class="btn btn-sm" type="button">Sound: ON</button>
+      <button id="densityToggleBtn" class="btn btn-sm" type="button">Compact Grid</button>
+      <button id="logToggleBtn" class="btn btn-sm" type="button">Activity Log</button>
+      <button id="logoutBtn" class="btn btn-sm" type="button">Sign Out</button>
+    </div>
+  </header>
+
+  <!-- Global Lock & Filter Controls -->
+  <section class="controls-bar">
+    <div class="lock-controls">
+      <input id="globalLockMessage" type="text" value="Attention Please — Look at the front" placeholder="Lock screen message..." />
+      <button id="lockAllBtn" class="btn btn-amber" type="button">Lock All (Eyes Front)</button>
+      <button id="unlockAllBtn" class="btn btn-primary" type="button">Unlock All</button>
+      <button id="loginLockAllBtn" class="btn btn-danger" type="button">Lock All -> Login Window</button>
+    </div>
+    <div class="filter-controls">
+      <select id="previewModeSelect" title="Wi-Fi preview bandwidth preset">
+        <option value="eco">Preview: Eco Wi-Fi (3s)</option>
+        <option value="app_only">Preview: App-Only (Lightest)</option>
+        <option value="standard">Preview: Standard (2s)</option>
+      </select>
+      <input id="searchInput" type="search" placeholder="Filter seat, host, user, app..." />
+      <button class="filter-tab active" data-filter="all" type="button">All</button>
+      <button class="filter-tab" data-filter="online" type="button">Online</button>
+      <button class="filter-tab" data-filter="locked" type="button">Locked</button>
+      <button class="filter-tab" data-filter="tamper" type="button">Tamper</button>
+    </div>
+  </section>
+
+  <!-- Tamper Banner -->
+  <div id="tamperBanner" class="tamper-banner">
+    <span id="tamperBannerText">Tamper alert detected!</span>
+    <button id="filterTamperQuickBtn" class="btn btn-sm btn-danger" type="button">Show Tampered Macs</button>
+  </div>
+
+  <!-- Classroom Grid -->
+  <main>
+    <div id="studentGrid" class="grid">
+      <div class="empty-state">
+        <h2>Waiting for Student Macs</h2>
+        <p>Connected macOS 13 Student Agents on the LAN will appear here automatically via Bonjour mDNS.</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Click-to-Inspect Modal -->
+  <div id="inspectModalBackdrop" class="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div>
+          <strong id="inspectTitle">Inspecting Student</strong>
+          <div id="inspectSubtitle" style="font-size:0.78rem; color:var(--muted);"></div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="inspectMetaBadge" class="pill">HD Stream</span>
+          <button id="closeInspectBtn" class="btn btn-sm" type="button">Close (Esc)</button>
+        </div>
+      </div>
+      <div class="modal-screen">
+        <img id="inspectImg" alt="Live high-resolution student screen" />
+      </div>
+      <div class="modal-footer">
+        <div style="font-size:0.82rem; color:var(--muted);">
+          Active App: <strong id="inspectApp" style="color:var(--text);">—</strong>
+          &nbsp;|&nbsp; User: <strong id="inspectUser" style="color:var(--text);">—</strong>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="inspectLockBtn" class="btn btn-sm btn-amber" type="button">Lock Screen</button>
+          <button id="inspectUnlockBtn" class="btn btn-sm btn-primary" type="button">Unlock</button>
+          <button id="inspectLoginLockBtn" class="btn btn-sm btn-danger" type="button">macOS Login Lock</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Activity Log Drawer -->
+  <aside id="logDrawer" class="drawer">
+    <div class="drawer-header">
+      <strong>Activity &amp; Tamper Log</strong>
+      <button id="closeDrawerBtn" class="btn btn-sm" type="button">Close</button>
+    </div>
+    <div id="logList" class="drawer-list"></div>
+  </aside>
+
+  <script>
+    const state = {
+      psk: sessionStorage.getItem("classroom_psk") || "",
+      ws: null,
+      students: new Map(),
+      frameUrls: new Map(),
+      events: [],
+      filter: "all",
+      search: "",
+      compact: false,
+      soundEnabled: true,
+      previewMode: "eco",
+      rxSamples: [],
+      inspectStudentId: null,
+      reconnectTimer: null,
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    function formatTime(ms) {
+      if (!ms) return "—";
+      return new Date(ms).toLocaleTimeString([], { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+
+    function playTamperBeep() {
+      if (!state.soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.setValueAtTime(660, ctx.currentTime + 0.14);
+        gain.gain.setValueAtTime(0.14, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.35);
+      } catch (_) {}
+    }
+
+    function sendCommand(payload) {
+      if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+        state.ws.send(JSON.stringify(payload));
+      }
+    }
+
+    function connectWebSocket(psk) {
+      if (state.reconnectTimer) {
+        clearTimeout(state.reconnectTimer);
+        state.reconnectTimer = null;
+      }
+      if (state.ws) {
+        state.ws.close();
+      }
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      const ws = new WebSocket(`${proto}//${location.host}/ws/teacher`);
+      ws.binaryType = "arraybuffer";
+      state.ws = ws;
+
+      ws.onopen = () => {
+        ws.send(JSON.stringify({ type: "AUTH", token: psk }));
+      };
+
+      ws.onmessage = (evt) => {
+        if (evt.data instanceof ArrayBuffer) {
+          handleBinaryFrame(evt.data);
+          return;
+        }
+        const msg = JSON.parse(evt.data);
+        handleJsonMessage(msg);
+      };
+
+      ws.onclose = (evt) => {
+        if (evt.code === 4001 || evt.code === 4003) {
+          sessionStorage.removeItem("classroom_psk");
+          state.psk = "";
+          el("authOverlay").classList.remove("hidden");
+          el("authError").textContent = evt.reason || "Authentication failed.";
+          return;
+        }
+        if (state.psk) {
+          state.reconnectTimer = setTimeout(() => connectWebSocket(state.psk), 2000);
+        }
+      };
+    }
+
+    function handleBinaryFrame(buffer) {
+      state.rxSamples.push({ ts: Date.now(), bytes: buffer.byteLength });
+      const view = new DataView(buffer);
+      if (buffer.byteLength < 16 || view.getUint8(0) !== 0x46) return;
+      const flags = view.getUint8(1);
+      const idLen = view.getUint8(2);
+      if (buffer.byteLength < 15 + idLen) return;
+
+      const idBytes = new Uint8Array(buffer, 3, idLen);
+      const studentId = new TextDecoder().decode(idBytes);
+      const width = view.getUint16(3 + idLen, false);
+      const height = view.getUint16(5 + idLen, false);
+      const jpegBytes = new Uint8Array(buffer, 15 + idLen);
+
+      const blob = new Blob([jpegBytes], { type: "image/jpeg" });
+      const newUrl = URL.createObjectURL(blob);
+      const oldUrl = state.frameUrls.get(studentId);
+      if (oldUrl) URL.revokeObjectURL(oldUrl);
+      state.frameUrls.set(studentId, newUrl);
+
+      const student = state.students.get(studentId);
+      if (student) {
+        student.frame_width = width;
+        student.frame_height = height;
+      }
+
+      const cardImg = document.querySelector(`img[data-student-id="${CSS.escape(studentId)}"]`);
+      if (cardImg) {
+        cardImg.src = newUrl;
+        cardImg.style.display = "block";
+        const ph = cardImg.parentElement.querySelector(".thumb-placeholder");
+        if (ph) ph.style.display = "none";
+      }
+
+      if (state.inspectStudentId === studentId) {
+        el("inspectImg").src = newUrl;
+        const modeLabel = (flags & 0x01) ? "Inspect HD" : "Preview";
+        el("inspectMetaBadge").textContent = `${modeLabel} • ${width}×${height}`;
+      }
+    }
+
+    function handleJsonMessage(msg) {
+      switch (msg.type) {
+        case "AUTH_OK":
+          el("authOverlay").classList.add("hidden");
+          el("authError").textContent = "";
+          break;
+        case "AUTH_ERROR":
+          el("authError").textContent = msg.reason || "Invalid PSK";
+          break;
+        case "SNAPSHOT":
+          state.students.clear();
+          for (const s of msg.students || []) state.students.set(s.student_id, s);
+          state.events = msg.events || [];
+          if (msg.server) {
+            el("roomTitle").textContent = msg.server.room || "Classroom Console";
+            el("serverEndpoint").textContent = `LAN: ${msg.server.lan_ip}:${msg.server.port}`;
+            el("mdnsBadge").textContent = msg.server.mdns_active ? "mDNS: Active" : "mDNS: Off";
+            el("mdnsBadge").className = `pill ${msg.server.mdns_active ? "pill-green" : "pill-amber"}`;
+          }
+          if (msg.global_lock && msg.global_lock.message) {
+            el("globalLockMessage").value = msg.global_lock.message;
+          }
+          if (msg.preview_mode) {
+            state.previewMode = msg.preview_mode;
+            el("previewModeSelect").value = msg.preview_mode;
+          }
+          renderAll();
+          break;
+        case "STUDENT_UPDATE":
+        case "STUDENT_OFFLINE_CLEAN":
+          if (msg.student) state.students.set(msg.student.student_id, msg.student);
+          if (msg.event) prependEvent(msg.event);
+          renderAll();
+          break;
+        case "STUDENT_TAMPER":
+          if (msg.student) state.students.set(msg.student.student_id, msg.student);
+          if (msg.event) prependEvent(msg.event);
+          playTamperBeep();
+          renderAll();
+          break;
+        case "STUDENT_REMOVED":
+          state.students.delete(msg.student_id);
+          const oldUrl = state.frameUrls.get(msg.student_id);
+          if (oldUrl) {
+            URL.revokeObjectURL(oldUrl);
+            state.frameUrls.delete(msg.student_id);
+          }
+          renderAll();
+          break;
+        case "GLOBAL_LOCK_STATE":
+        case "EVENT_LOG":
+          if (msg.event) prependEvent(msg.event);
+          renderEvents();
+          break;
+        case "PREVIEW_MODE":
+          if (msg.preview_mode) {
+            state.previewMode = msg.preview_mode;
+            el("previewModeSelect").value = msg.preview_mode;
+          }
+          if (msg.event) prependEvent(msg.event);
+          renderAll();
+          break;
+      }
+    }
+
+    function prependEvent(evt) {
+      state.events.unshift(evt);
+      if (state.events.length > 150) state.events.pop();
+    }
+
+    function matchesFilter(student) {
+      if (state.filter === "online" && student.status !== "online") return false;
+      if (state.filter === "locked" && !student.locked) return false;
+      if (state.filter === "tamper" && student.status !== "tamper") return false;
+      if (state.search) {
+        const q = state.search.toLowerCase();
+        const hay = `${student.seat_label} ${student.hostname} ${student.username} ${student.active_app}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }
+
+    function renderAll() {
+      const all = Array.from(state.students.values());
+      const online = all.filter((s) => s.status === "online").length;
+      const locked = all.filter((s) => s.status === "online" && s.locked).length;
+      const tampered = all.filter((s) => s.status === "tamper");
+
+      el("onlineCount").textContent = `${online} Online`;
+      el("lockedCount").textContent = `${locked} Locked`;
+      el("tamperCount").textContent = `${tampered.length} Tamper`;
+
+      const banner = el("tamperBanner");
+      if (tampered.length > 0) {
+        banner.classList.add("visible");
+        el("tamperBannerText").textContent =
+          `${tampered.length} student machine(s) disconnected unexpectedly: ` +
+          tampered.map((s) => `${s.seat_label} (${formatTime(s.disconnected_at)})`).join(", ");
+      } else {
+        banner.classList.remove("visible");
+      }
+
+      // Sort: Tamper first, then Online, then Offline
+      const priority = { tamper: 0, online: 1, offline_clean: 2 };
+      const visible = all
+        .filter(matchesFilter)
+        .sort((a, b) => (priority[a.status] ?? 9) - (priority[b.status] ?? 9) || a.seat_label.localeCompare(b.seat_label));
+
+      const grid = el("studentGrid");
+      grid.className = state.compact ? "grid compact" : "grid";
+      grid.innerHTML = "";
+
+      if (visible.length === 0) {
+        grid.innerHTML = `
+          <div class="empty-state">
+            <h2>${all.length === 0 ? "Waiting for Student Macs" : "No Matching Students"}</h2>
+            <p>${all.length === 0 ? "Student Macs running ClassroomAgent on this LAN will appear here automatically." : "Try clearing your search or status filter."}</p>
+          </div>`;
+        renderEvents();
+        if (state.inspectStudentId) syncInspectModal();
+        return;
+      }
+
+      for (const s of visible) {
+        const card = document.createElement("article");
+        const isTamper = s.status === "tamper";
+        const isCleanOff = s.status === "offline_clean";
+        card.className = `card${isTamper ? " tamper" : ""}${s.locked && s.status === "online" ? " locked" : ""}${isCleanOff ? " offline-clean" : ""}`;
+
+        const thumbUrl = state.frameUrls.get(s.student_id) || "";
+        const badgeHtml = isTamper
+          ? `<span class="thumb-badge tamper-badge">Offline / Disconnected</span>`
+          : s.locked
+            ? `<span class="thumb-badge locked-badge">LOCKED</span>`
+            : isCleanOff
+              ? `<span class="thumb-badge">Offline (Shutdown)</span>`
+              : `<span class="thumb-badge">LIVE</span>`;
+
+        const permWarning = (!s.screen_recording_granted || !s.accessibility_granted)
+          ? `<span class="meta-chip warn" title="Missing macOS TCC permission">⚠ ${!s.screen_recording_granted ? "No Screen Rec" : "No Accessibility"}</span>`
+          : "";
+
+        const tamperLine = isTamper
+          ? `<div class="tamper-info">Disconnected unexpectedly at ${formatTime(s.disconnected_at)}</div>`
+          : isCleanOff
+            ? `<div class="host-sub">Clean shutdown at ${formatTime(s.disconnected_at)}</div>`
+            : "";
+
+        card.innerHTML = `
+          <div class="thumb-wrap" data-inspect="${escapeHtml(s.student_id)}">
+            ${badgeHtml}
+            <img data-student-id="${escapeHtml(s.student_id)}" src="${thumbUrl}" style="display:${thumbUrl ? "block" : "none"}" alt="${escapeHtml(s.seat_label)} screen" />
+            <div class="thumb-placeholder" style="display:${thumbUrl ? "none" : "block"}">${state.previewMode === "app_only" && s.status === "online" ? "App-Only Mode (click to Inspect)" : "Awaiting screen frame…"}</div>
+          </div>
+          <div class="card-body">
+            <div class="card-top">
+              <div>
+                <div class="seat-title">${escapeHtml(s.seat_label)}</div>
+                <div class="host-sub">${escapeHtml(s.hostname)} • ${escapeHtml(s.ip_address || "LAN")}</div>
+              </div>
+            </div>
+            <div class="meta-row">
+              <span class="meta-chip">User: ${escapeHtml(s.username)}</span>
+              <span class="meta-chip">App: ${escapeHtml(s.active_app || "—")}</span>
+              ${permWarning}
+            </div>
+            ${tamperLine}
+            <div class="card-actions">
+              ${s.status === "online" ? `
+                <button class="btn btn-sm" data-action="inspect" data-id="${escapeHtml(s.student_id)}">Inspect</button>
+                ${s.locked
+                  ? `<button class="btn btn-sm btn-primary" data-action="unlock" data-id="${escapeHtml(s.student_id)}">Unlock</button>`
+                  : `<button class="btn btn-sm btn-amber" data-action="lock" data-id="${escapeHtml(s.student_id)}">Lock</button>`
+                }
+                <button class="btn btn-sm btn-danger" data-action="login-lock" data-id="${escapeHtml(s.student_id)}" title="Lock to macOS login window">Login Lock</button>
+              ` : `
+                ${isTamper && !s.tamper_acknowledged ? `<button class="btn btn-sm btn-danger" data-action="ack" data-id="${escapeHtml(s.student_id)}">Acknowledge</button>` : ""}
+                <button class="btn btn-sm" data-action="dismiss" data-id="${escapeHtml(s.student_id)}">Dismiss Tile</button>
+              `}
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      }
+
+      renderEvents();
+      if (state.inspectStudentId) syncInspectModal();
+    }
+
+    function renderEvents() {
+      const list = el("logList");
+      list.innerHTML = "";
+      for (const evt of state.events) {
+        const div = document.createElement("div");
+        div.className = `log-item${evt.level === "tamper" ? " tamper" : ""}`;
+        div.innerHTML = `<div class="log-time">${formatTime(evt.ts)} • ${escapeHtml((evt.level || "info").toUpperCase())}</div><div>${escapeHtml(evt.message)}</div>`;
+        list.appendChild(div);
+      }
+    }
+
+    function openInspectModal(studentId) {
+      const s = state.students.get(studentId);
+      if (!s) return;
+      state.inspectStudentId = studentId;
+      sendCommand({ type: "INSPECT_START", student_id: studentId });
+      syncInspectModal();
+      el("inspectModalBackdrop").classList.add("open");
+    }
+
+    function syncInspectModal() {
+      const s = state.students.get(state.inspectStudentId);
+      if (!s) return;
+      el("inspectTitle").textContent = `${s.seat_label} (${s.hostname})`;
+      el("inspectSubtitle").textContent = `${s.os_version} • ${s.ip_address || "LAN"}`;
+      el("inspectApp").textContent = s.active_app || "—";
+      el("inspectUser").textContent = s.username || "—";
+      const url = state.frameUrls.get(s.student_id);
+      if (url) el("inspectImg").src = url;
+    }
+
+    function closeInspectModal() {
+      if (state.inspectStudentId) {
+        sendCommand({ type: "INSPECT_STOP", student_id: state.inspectStudentId });
+        state.inspectStudentId = null;
+      }
+      el("inspectModalBackdrop").classList.remove("open");
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // Event Bindings
+    el("authForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = el("pskInput").value.trim();
+      if (!val) return;
+      state.psk = val;
+      sessionStorage.setItem("classroom_psk", val);
+      connectWebSocket(val);
+    });
+
+    el("logoutBtn").addEventListener("click", () => {
+      sessionStorage.removeItem("classroom_psk");
+      state.psk = "";
+      if (state.ws) state.ws.close();
+      el("authOverlay").classList.remove("hidden");
+    });
+
+    el("lockAllBtn").addEventListener("click", () => {
+      sendCommand({ type: "LOCK_ALL", mode: "kiosk", message: el("globalLockMessage").value.trim() || "Attention Please — Look at the front" });
+    });
+    el("unlockAllBtn").addEventListener("click", () => {
+      sendCommand({ type: "UNLOCK_ALL" });
+    });
+    el("loginLockAllBtn").addEventListener("click", () => {
+      sendCommand({ type: "LOCK_ALL", mode: "login_window", message: el("globalLockMessage").value.trim() });
+    });
+
+    el("previewModeSelect").addEventListener("change", (e) => {
+      const mode = e.target.value;
+      state.previewMode = mode;
+      sendCommand({ type: "SET_PREVIEW_MODE", mode });
+      renderAll();
+    });
+
+    setInterval(() => {
+      const cutoff = Date.now() - 3000;
+      state.rxSamples = state.rxSamples.filter((s) => s.ts >= cutoff);
+      const totalBytes = state.rxSamples.reduce((sum, s) => sum + s.bytes, 0);
+      const kbps = (totalBytes / 1024) / 3.0;
+      el("bandwidthBadge").textContent = `${kbps.toFixed(kbps >= 10 ? 0 : 1)} KB/s`;
+    }, 1000);
+
+    el("searchInput").addEventListener("input", (e) => {
+      state.search = e.target.value;
+      renderAll();
+    });
+
+    document.querySelectorAll(".filter-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.filter = btn.dataset.filter;
+        renderAll();
+      });
+    });
+
+    el("filterTamperQuickBtn").addEventListener("click", () => {
+      document.querySelectorAll(".filter-tab").forEach((b) => b.classList.toggle("active", b.dataset.filter === "tamper"));
+      state.filter = "tamper";
+      renderAll();
+    });
+
+    el("soundToggleBtn").addEventListener("click", () => {
+      state.soundEnabled = !state.soundEnabled;
+      el("soundToggleBtn").textContent = `Sound: ${state.soundEnabled ? "ON" : "OFF"}`;
+    });
+
+    el("densityToggleBtn").addEventListener("click", () => {
+      state.compact = !state.compact;
+      el("densityToggleBtn").textContent = state.compact ? "Comfortable Grid" : "Compact Grid";
+      renderAll();
+    });
+
+    el("logToggleBtn").addEventListener("click", () => el("logDrawer").classList.toggle("open"));
+    el("closeDrawerBtn").addEventListener("click", () => el("logDrawer").classList.remove("open"));
+
+    el("studentGrid").addEventListener("click", (e) => {
+      const actionBtn = e.target.closest("[data-action]");
+      if (actionBtn) {
+        const sid = actionBtn.dataset.id;
+        const action = actionBtn.dataset.action;
+        const msg = el("globalLockMessage").value.trim() || "Attention Please — Look at the front";
+        if (action === "inspect") openInspectModal(sid);
+        else if (action === "lock") sendCommand({ type: "LOCK_ONE", student_id: sid, mode: "kiosk", message: msg });
+        else if (action === "unlock") sendCommand({ type: "UNLOCK_ONE", student_id: sid });
+        else if (action === "login-lock") sendCommand({ type: "LOCK_ONE", student_id: sid, mode: "login_window", message: msg });
+        else if (action === "ack") sendCommand({ type: "CLEAR_TAMPER", student_id: sid });
+        else if (action === "dismiss") sendCommand({ type: "DISMISS_STUDENT", student_id: sid });
+        return;
+      }
+      const thumb = e.target.closest("[data-inspect]");
+      if (thumb) openInspectModal(thumb.dataset.inspect);
+    });
+
+    el("closeInspectBtn").addEventListener("click", closeInspectModal);
+    el("inspectModalBackdrop").addEventListener("click", (e) => {
+      if (e.target === el("inspectModalBackdrop")) closeInspectModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && state.inspectStudentId) closeInspectModal();
+    });
+
+    el("inspectLockBtn").addEventListener("click", () => {
+      if (!state.inspectStudentId) return;
+      sendCommand({ type: "LOCK_ONE", student_id: state.inspectStudentId, mode: "kiosk", message: el("globalLockMessage").value.trim() || "Attention Please — Look at the front" });
+    });
+    el("inspectUnlockBtn").addEventListener("click", () => {
+      if (!state.inspectStudentId) return;
+      sendCommand({ type: "UNLOCK_ONE", student_id: state.inspectStudentId });
+    });
+    el("inspectLoginLockBtn").addEventListener("click", () => {
+      if (!state.inspectStudentId) return;
+      sendCommand({ type: "LOCK_ONE", student_id: state.inspectStudentId, mode: "login_window", message: "" });
+    });
+
+    if (state.psk) {
+      connectWebSocket(state.psk);
+    }
+  </script>
+</body>
+</html>

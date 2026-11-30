@@ -1,0 +1,21 @@
+{
+  "psk": "CHANGE_ME_PRE_SHARED_KEY",
+  "seat_label": "Mac-01",
+  "fallback_host": "192.168.1.10",
+  "fallback_port": 8000,
+  "ws_path": "/ws/student",
+  "prefer_static_fallback": false,
+  "thumbnail_max_width": 480,
+  "thumbnail_max_height": 270,
+  "thumbnail_fps": 0.33,
+  "thumbnail_jpeg_quality": 0.40,
+  "inspect_max_width": 960,
+  "inspect_max_height": 540,
+  "inspect_fps": 2.0,
+  "inspect_jpeg_quality": 0.60,
+  "heartbeat_interval_seconds": 5.0,
+  "disconnect_unlock_seconds": 20.0,
+  "frame_diff_threshold": 2.5,
+  "keyframe_interval_seconds": 20.0,
+  "emergency_unlock_code": ""
+}

@@ -1,0 +1,19 @@
+# Python virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Secrets & local runtime configs
+teacher_config.json
+config.json
+!student-agent/config.example.json
+
+# Build artifacts & OS metadata
+build/
+dist/
+*.spec
+student-agent/.build/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>PayloadContent</key>
+    <array>
+        <dict>
+            <key>PayloadDescription</key>
+            <string>Grants Accessibility and Screen Recording permissions for ClassroomAgent</string>
+            <key>PayloadDisplayName</key>
+            <string>ClassroomAgent PPPC Permissions</string>
+            <key>PayloadIdentifier</key>
+            <string>com.school.classroomagent.pppc</string>
+            <key>PayloadOrganization</key>
+            <string>School IT</string>
+            <key>PayloadType</key>
+            <string>com.apple.TCC.configuration-profile-policy</string>
+            <key>PayloadUUID</key>
+            <string>11111111-2222-3333-4444-555555555555</string>
+            <key>PayloadVersion</key>
+            <integer>1</integer>
+            <key>Services</key>
+            <dict>
+                <key>Accessibility</key>
+                <array>
+                    <dict>
+                        <key>Allowed</key>
+                        <true/>
+                        <key>CodeRequirement</key>
+                        <string>REPLACE_WITH_DESIGNATED_CODE_REQUIREMENT</string>
+                        <key>Comment</key>
+                        <string>Allow ClassroomAgent kiosk input control</string>
+                        <key>Identifier</key>
+                        <string>com.school.classroomagent</string>
+                        <key>IdentifierType</key>
+                        <string>bundleID</string>
+                    </dict>
+                </array>
+                <key>ScreenCapture</key>
+                <array>
+                    <dict>
+                        <key>Authorization</key>
+                        <string>AllowStandardUserToSetSystemService</string>
+                        <key>CodeRequirement</key>
+                        <string>REPLACE_WITH_DESIGNATED_CODE_REQUIREMENT</string>
+                        <key>Comment</key>
+                        <string>Allow standard student accounts to approve Screen Recording</string>
+                        <key>Identifier</key>
+                        <string>com.school.classroomagent</string>
+                        <key>IdentifierType</key>
+                        <string>bundleID</string>
+                    </dict>
+                </array>
+            </dict>
+        </dict>
+    </array>
+    <key>PayloadDescription</key>
+    <string>Privacy Preferences Policy Control for ClassroomAgent on macOS 13</string>
+    <key>PayloadDisplayName</key>
+    <string>ClassroomAgent Privacy Policy</string>
+    <key>PayloadIdentifier</key>
+    <string>com.school.classroomagent.profile</string>
+    <key>PayloadOrganization</key>
+    <string>School IT</string>
+    <key>PayloadScope</key>
+    <string>System</string>
+    <key>PayloadType</key>
+    <string>Configuration</string>
+    <key>PayloadUUID</key>
+    <string>AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE</string>
+    <key>PayloadVersion</key>
+    <integer>1</integer>
+</dict>
+</plist>
